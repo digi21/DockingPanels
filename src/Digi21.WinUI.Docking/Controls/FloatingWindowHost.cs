@@ -21,9 +21,9 @@ internal sealed partial class FloatingWindowHost
     private readonly Dictionary<DockingWindowContainer, long> trackedContainers = [];
     private bool closingSelf;
 
-    // activate: whether the new window takes the focus. Floating a window interactively wants it;
-    // a layout load restoring several floating windows must not have each steal the foreground
-    // from the window the user is working in.
+    // activate: whether the constructor activates the new window. The constructor always shows the
+    // window. Interactive floating passes true; layout restoration passes false, so that restoring
+    // several floating windows does not take the foreground from the window the user is working in.
     internal FloatingWindowHost(DockSite site, UIElement content, RectInt32 bounds, bool activate = true)
     {
         Site = site;
@@ -56,9 +56,14 @@ internal sealed partial class FloatingWindowHost
         root.Child = content;
         SyncWithLayout();
 
+        // A WinUI window stays hidden until it is activated or shown.
         if (activate)
         {
             window.Activate();
+        }
+        else
+        {
+            window.AppWindow.Show(activateWindow: false);
         }
     }
 

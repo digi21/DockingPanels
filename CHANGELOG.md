@@ -7,6 +7,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Floating windows restored from a saved layout are shown. `DockSiteLayoutSerializer` created the
+  floating windows restored from a saved layout without activating them, so that restoring a layout
+  would not take the foreground from the window the user is working in, but nothing else showed
+  them: they existed, owned by the main window, but were never visible, and subsequent layout saves
+  continued to record them as floating. The restored floating windows now appear on screen without
+  being activated.
+
 ## [1.7.0] - 2026-11-18
 
 ### Added
