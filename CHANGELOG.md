@@ -17,8 +17,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   request does not change the pending kind from Error to Information. An auto-hidden panel whose
   pending attention kind changes from Information to Error peeks again without waiting for
   `AttentionPeekMinimumInterval`. Further error requests can start another peek only after
-  `AttentionPeekMinimumInterval` has elapsed since the previous peek. In high contrast the cue stays an
-  outline in the system highlight color. New theme keys `DockingTabErrorAttentionBackgroundBrush`,
+  `AttentionPeekMinimumInterval` has elapsed since the previous peek. An error request
+  eligible to start a peek is queued if another panel is peeking at the same edge. Queued peeks start
+  in request order as preceding peeks complete, provided the error remains pending and the queue has
+  not been cancelled. In high contrast the cue stays an outline in the system highlight color. New
+  theme keys
+  `DockingTabErrorAttentionBackgroundBrush`,
   `DockingTabErrorAttentionBorderBrush`, `DockingTitleBarErrorAttentionBackgroundBrush`,
   `DockingTitleBarErrorAttentionForegroundBrush` and `DockingErrorAttentionStatusText`. An error uses
   `AttentionPulsing` or `AttentionSteady` when the custom tab template lacks `ErrorAttentionPulsing`

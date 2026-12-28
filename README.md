@@ -428,7 +428,12 @@ as at the top edge, only the tab turns red.
 whose pending kind changes from Information to Error peeks again without waiting for
 `AttentionPeekMinimumInterval`. If the change arrives during a peek, the title bar displayed during
 the current peek turns red without restarting the peek. Further errors wait for the interval as any
-other request does. An error uses `AttentionPulsing` or `AttentionSteady` when the custom tab
+other request does. Panels at the same edge peek one at a time. An error that is eligible to start a
+peek while another panel is peeking is queued until the preceding peeks complete, and its peek starts
+if the error remains pending and the queue has not been cancelled: pointing at a tab of that edge or
+opening a panel there cancels it. A queued peek whose turn comes during a drag or a resize is
+discarded. If the requesting panel has no error pending, an Information request received during another
+panel's peek only lights its tab. An error uses `AttentionPulsing` or `AttentionSteady` when the custom tab
 template lacks `ErrorAttentionPulsing` and `ErrorAttentionSteady`.
 
 In high contrast an error is the same outline as any other request: the item status is what tells

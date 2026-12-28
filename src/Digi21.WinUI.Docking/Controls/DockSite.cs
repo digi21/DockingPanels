@@ -155,6 +155,11 @@ public partial class DockSite : Control, IDockSurface
     // first time an edge needs one. They host no window: see AutoHideFlyout.Peek.
     private readonly Dictionary<DockSide, AutoHideFlyout> attentionPeeks = [];
     private readonly Dictionary<DockSide, ToolWindow> peekingWindows = [];
+
+    // Stores windows whose Error attention peek was blocked by another peek at the same edge, in request
+    // order. OnAttentionPeekCompleted processes these windows; CancelAttentionPeek and
+    // CancelAttentionPeeks clear the corresponding pending peeks.
+    private readonly Dictionary<DockSide, List<ToolWindow>> windowsWaitingToPeekForError = [];
     private ContentPresenter? layoutRootPresenter;
     private AppWindow? ownerWindow;
     private DockGuideOverlay? overlay;
@@ -343,6 +348,14 @@ public partial class DockSite : Control, IDockSurface
     /// <see cref="AttentionKind.Information"/> to <see cref="AttentionKind.Error"/>. Any other request
     /// only starts one once <see cref="AttentionPeekMinimumInterval"/> has passed since the panel's
     /// last peek, so content that asks on every write does not keep it moving.
+    /// </para>
+    /// <para>
+    /// Panels at the same edge peek one at a time. A request that is eligible to start a peek while
+    /// another panel is peeking at that edge is queued if the pending kind of the requesting panel is
+    /// <see cref="AttentionKind.Error"/>; if it is <see cref="AttentionKind.Information"/>, the request
+    /// only lights the tab. Queued peeks start in request order as preceding peeks complete, provided the
+    /// error remains pending. Pointing at a tab of that edge or opening a panel there cancels the queue,
+    /// and a queued peek whose turn comes during a drag or a resize is discarded.
     /// </para>
     /// <para>
     /// The tab's cue is all there is, with no peek, when Windows has animation effects turned off,
@@ -1282,11 +1295,9 @@ public partial class DockSite : Control, IDockSurface
 
         var edge = group.Edge;
 
-        // Something is already happening at this edge or under the pointer: a panel out there, or on
-        // its way back in; another peek, this window's own included; a drag or a resize, which a
-        // panel moving at the edge would only get in the way of.
+        // Do not start a peek while the flyout at this edge is visible or closing, or while a panel
+        // resize, splitter drag or window drag is in progress.
         if ((AutoHideFlyoutWindow is { } shown && FindAutoHideGroup(shown)?.Edge == edge)
-            || peekingWindows.ContainsKey(edge)
             || autoHideResizing
             || DockSplitter.IsAnyDragging
             || DragController?.IsDragging == true)
@@ -1301,6 +1312,18 @@ public partial class DockSite : Control, IDockSurface
             return;
         }
 
+        // Queue the peek if another window is peeking at this edge and this window has an error pending.
+        // Other requests, including those of the peeking window, do not start or queue another peek.
+        if (peekingWindows.TryGetValue(edge, out var peekingWindow))
+        {
+            if (!ReferenceEquals(peekingWindow, window) && window.RequestedAttentionKind == AttentionKind.Error)
+            {
+                AddWindowWaitingToPeekForError(edge, window);
+            }
+
+            return;
+        }
+
         var peek = AttentionPeekFor(edge);
         PlaceFlyout(peek, group);
         peek.SetPeekingWindow(window);
@@ -1309,7 +1332,7 @@ public partial class DockSite : Control, IDockSurface
         // Laid out now, so the template root the peek moves exists and has its size before it starts.
         peek.UpdateLayout();
 
-        if (!peek.Peek(edge, AttentionPeekDistance, AttentionPeekDuration, AttentionPeekCount, () => EndAttentionPeek(edge)))
+        if (!peek.Peek(edge, AttentionPeekDistance, AttentionPeekDuration, AttentionPeekCount, () => OnAttentionPeekCompleted(edge)))
         {
             peek.SetPeekingWindow(null);
             peek.Visibility = Visibility.Collapsed;
@@ -1347,6 +1370,38 @@ public partial class DockSite : Control, IDockSurface
         return peek;
     }
 
+    private void AddWindowWaitingToPeekForError(DockSide edge, ToolWindow window)
+    {
+        if (!windowsWaitingToPeekForError.TryGetValue(edge, out var waitingWindows))
+        {
+            windowsWaitingToPeekForError[edge] = waitingWindows = [];
+        }
+
+        if (!waitingWindows.Contains(window))
+        {
+            waitingWindows.Add(window);
+        }
+    }
+
+    // Runs when the peek animation completes without cancellation. Starts the peek of the first waiting
+    // window at the edge whose error is still pending.
+    private void OnAttentionPeekCompleted(DockSide edge)
+    {
+        EndAttentionPeek(edge);
+
+        while (!peekingWindows.ContainsKey(edge)
+            && windowsWaitingToPeekForError.TryGetValue(edge, out var waitingWindows)
+            && waitingWindows.Count > 0)
+        {
+            var nextWindow = waitingWindows[0];
+            waitingWindows.RemoveAt(0);
+            if (nextWindow is { IsAttentionRequested: true, RequestedAttentionKind: AttentionKind.Error })
+            {
+                PeekForAttention(nextWindow, shouldBypassMinimumInterval: true);
+            }
+        }
+    }
+
     private void EndAttentionPeek(DockSide edge)
     {
         peekingWindows.Remove(edge);
@@ -1359,9 +1414,12 @@ public partial class DockSite : Control, IDockSurface
         }
     }
 
-    // Stops the peek at an edge where it is, and puts its frame away.
+    // Removes pending error peeks for the edge. If a peek is active at that edge, cancels its animation,
+    // clears its window reference and hides its frame.
     private void CancelAttentionPeek(DockSide edge)
     {
+        windowsWaitingToPeekForError.Remove(edge);
+
         if (peekingWindows.ContainsKey(edge))
         {
             EndAttentionPeek(edge);
@@ -1370,6 +1428,8 @@ public partial class DockSite : Control, IDockSurface
 
     private void CancelAttentionPeeks()
     {
+        windowsWaitingToPeekForError.Clear();
+
         foreach (var edge in peekingWindows.Keys.ToList())
         {
             EndAttentionPeek(edge);
