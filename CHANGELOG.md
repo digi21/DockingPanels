@@ -7,6 +7,24 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Applications can request attention to report an error:
+  `DockingWindow.RequestAttention(AttentionKind.Error)`. `RequestedAttentionKind` returns the pending
+  kind. The tab is drawn in the error color, and while an auto-hidden panel has an error pending, the
+  frame it peeks out with shows the window's title on a red title bar. The panel opened from the tab
+  uses the normal title bar colors. An error stays until the request ends: a later Information
+  request does not change the pending kind from Error to Information. An auto-hidden panel whose
+  pending attention kind changes from Information to Error peeks again without waiting for
+  `AttentionPeekMinimumInterval`. Further error requests can start another peek only after
+  `AttentionPeekMinimumInterval` has elapsed since the previous peek. In high contrast the cue stays an
+  outline in the system highlight color. New theme keys `DockingTabErrorAttentionBackgroundBrush`,
+  `DockingTabErrorAttentionBorderBrush`, `DockingTitleBarErrorAttentionBackgroundBrush`,
+  `DockingTitleBarErrorAttentionForegroundBrush` and `DockingErrorAttentionStatusText`. An error uses
+  `AttentionPulsing` or `AttentionSteady` when the custom tab template lacks `ErrorAttentionPulsing`
+  and `ErrorAttentionSteady`.
+- The gallery can make its attention requests as errors.
+
 ## [1.7.1] - 2026-12-17
 
 ### Fixed

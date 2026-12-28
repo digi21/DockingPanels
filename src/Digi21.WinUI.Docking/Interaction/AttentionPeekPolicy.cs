@@ -15,14 +15,12 @@ internal static class AttentionPeekPolicy
 
     // Whether this request is one to peek for, given what the panel has already done.
     //
-    // A request that finds the tab unlit is news: the user has seen everything up to now, so the
-    // panel peeks. A request that finds the tab still lit is more of the same, and content that is
-    // written to many times a second asks on every write — without a limit the panel would never
-    // stop moving. So a lit tab only peeks again once the minimum interval has passed since its last
-    // peek. A panel that has never peeked has nothing to wait for.
-    internal static bool IsDue(bool alreadyRequested, TimeSpan? sinceLastPeek, TimeSpan minimumInterval)
+    // Returns true when shouldBypassMinimumInterval is true, no previous peek time is available, or the
+    // time since the previous peek is at least minimumInterval. Content that is written to many times a
+    // second asks on every write: without the interval the panel would never stop moving.
+    internal static bool IsDue(bool shouldBypassMinimumInterval, TimeSpan? sinceLastPeek, TimeSpan minimumInterval)
     {
-        if (!alreadyRequested || sinceLastPeek is not { } elapsed)
+        if (shouldBypassMinimumInterval || sinceLastPeek is not { } elapsed)
         {
             return true;
         }

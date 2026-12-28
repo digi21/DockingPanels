@@ -31,6 +31,8 @@
             <StaticResource x:Key="DockingTitleBarForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
             <StaticResource x:Key="DockingTitleBarActiveBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="DockingTitleBarActiveForegroundBrush" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+            <SolidColorBrush x:Key="DockingTitleBarErrorAttentionBackgroundBrush" Color="#C42B1C" />
+            <StaticResource x:Key="DockingTitleBarErrorAttentionForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
 
             <StaticResource x:Key="DockingCaptionBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="DockingCaptionForegroundBrush" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
@@ -44,6 +46,8 @@
             <SolidColorBrush x:Key="DockingTabAttentionBackgroundBrush" Opacity="0.35" Color="{ThemeResource SystemAccentColorLight2}" />
             <StaticResource x:Key="DockingTabAttentionBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
             <Thickness x:Key="DockingTabAttentionBorderThickness">0</Thickness>
+            <SolidColorBrush x:Key="DockingTabErrorAttentionBackgroundBrush" Color="#C42B1C" />
+            <StaticResource x:Key="DockingTabErrorAttentionBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
 
             <StaticResource x:Key="DockingDocumentTabSelectedBackgroundBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
             <StaticResource x:Key="DockingDocumentTabActiveBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
@@ -87,6 +91,8 @@
             <StaticResource x:Key="DockingTitleBarForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
             <StaticResource x:Key="DockingTitleBarActiveBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="DockingTitleBarActiveForegroundBrush" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+            <StaticResource x:Key="DockingTitleBarErrorAttentionBackgroundBrush" ResourceKey="SystemFillColorCriticalBrush" />
+            <StaticResource x:Key="DockingTitleBarErrorAttentionForegroundBrush" ResourceKey="TextFillColorInverseBrush" />
 
             <StaticResource x:Key="DockingCaptionBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="DockingCaptionForegroundBrush" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
@@ -100,6 +106,8 @@
             <SolidColorBrush x:Key="DockingTabAttentionBackgroundBrush" Opacity="0.25" Color="{ThemeResource SystemAccentColorDark1}" />
             <StaticResource x:Key="DockingTabAttentionBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
             <Thickness x:Key="DockingTabAttentionBorderThickness">0</Thickness>
+            <SolidColorBrush x:Key="DockingTabErrorAttentionBackgroundBrush" Opacity="0.6" Color="{ThemeResource SystemFillColorCritical}" />
+            <StaticResource x:Key="DockingTabErrorAttentionBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
 
             <StaticResource x:Key="DockingDocumentTabSelectedBackgroundBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
             <StaticResource x:Key="DockingDocumentTabActiveBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
@@ -148,6 +156,8 @@
             <StaticResource x:Key="DockingTitleBarForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
             <StaticResource x:Key="DockingTitleBarActiveBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="DockingTitleBarActiveForegroundBrush" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+            <StaticResource x:Key="DockingTitleBarErrorAttentionBackgroundBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="DockingTitleBarErrorAttentionForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
 
             <StaticResource x:Key="DockingCaptionBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
             <StaticResource x:Key="DockingCaptionForegroundBrush" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
@@ -165,6 +175,8 @@
             <StaticResource x:Key="DockingTabAttentionBackgroundBrush" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="DockingTabAttentionBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
             <Thickness x:Key="DockingTabAttentionBorderThickness">2</Thickness>
+            <StaticResource x:Key="DockingTabErrorAttentionBackgroundBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="DockingTabErrorAttentionBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
 
             <StaticResource x:Key="DockingDocumentTabSelectedBackgroundBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
             <StaticResource x:Key="DockingDocumentTabActiveBackgroundBrush" ResourceKey="AccentFillColorDefaultBrush" />
@@ -275,8 +287,11 @@
     <!--
         What a tab asking for attention (DockingWindow.RequestAttention) says to a screen reader, as
         its UI Automation item status, since the highlight alone says nothing to one.
+        DockingErrorAttentionStatusText is the tab's UI Automation item status while
+        AttentionKind.Error is pending.
     -->
     <x:String x:Key="DockingAttentionStatusText">New content</x:String>
+    <x:String x:Key="DockingErrorAttentionStatusText">New error</x:String>
 
     <!--
         The document tab's own pin button and the commands of its context menu. "Pin" here fixes the

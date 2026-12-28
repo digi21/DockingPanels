@@ -28,8 +28,8 @@ public class AttentionPeekPolicyTests
     [Fact]
     public void IsDue_AFreshRequestPeeksEvenRightAfterTheLastPeek()
     {
-        // The tab was unlit: the user has seen the content since, so this is news.
-        Assert.True(AttentionPeekPolicy.IsDue(alreadyRequested: false, TimeSpan.FromMilliseconds(100), Interval));
+        // No request was pending: the user has seen the content since the last peek.
+        Assert.True(AttentionPeekPolicy.IsDue(shouldBypassMinimumInterval: true, TimeSpan.FromMilliseconds(100), Interval));
     }
 
     [Fact]
@@ -37,14 +37,14 @@ public class AttentionPeekPolicyTests
     {
         // A peek that was refused for another reason, such as another panel being out at the edge,
         // is owed at the next request.
-        Assert.True(AttentionPeekPolicy.IsDue(alreadyRequested: true, sinceLastPeek: null, Interval));
+        Assert.True(AttentionPeekPolicy.IsDue(shouldBypassMinimumInterval: false, sinceLastPeek: null, Interval));
     }
 
     [Fact]
     public void IsDue_ALitTabWaitsForTheInterval()
     {
-        Assert.False(AttentionPeekPolicy.IsDue(alreadyRequested: true, TimeSpan.FromSeconds(9.9), Interval));
-        Assert.True(AttentionPeekPolicy.IsDue(alreadyRequested: true, TimeSpan.FromSeconds(10), Interval));
+        Assert.False(AttentionPeekPolicy.IsDue(shouldBypassMinimumInterval: false, TimeSpan.FromSeconds(9.9), Interval));
+        Assert.True(AttentionPeekPolicy.IsDue(shouldBypassMinimumInterval: false, TimeSpan.FromSeconds(10), Interval));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class AttentionPeekPolicyTests
         for (var i = 0; i < 50; i++)
         {
             var now = TimeSpan.FromMilliseconds(i * 20);
-            if (AttentionPeekPolicy.IsDue(lit, now - lastPeek, Interval))
+            if (AttentionPeekPolicy.IsDue(!lit, now - lastPeek, Interval))
             {
                 peeks++;
                 lastPeek = now;

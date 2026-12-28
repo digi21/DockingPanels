@@ -546,6 +546,28 @@
                                         <Setter Target="AttentionHighlight.Visibility" Value="Visible" />
                                     </VisualState.Setters>
                                 </VisualState>
+                                <VisualState x:Name="ErrorAttentionPulsing">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                    <Storyboard AutoReverse="True" RepeatBehavior="Forever">
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="ErrorAttentionHighlight"
+                                            Storyboard.TargetProperty="Opacity"
+                                            From="0.15"
+                                            To="1"
+                                            Duration="0:0:0.9">
+                                            <DoubleAnimation.EasingFunction>
+                                                <SineEase EasingMode="EaseInOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="ErrorAttentionSteady">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid.ColumnDefinitions>
@@ -560,6 +582,15 @@
                             Grid.ColumnSpan="4"
                             Background="{ThemeResource DockingTabAttentionBackgroundBrush}"
                             BorderBrush="{ThemeResource DockingTabAttentionBorderBrush}"
+                            BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
+                            CornerRadius="{ThemeResource DockingDocumentTabCornerRadius}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                        <Border
+                            x:Name="ErrorAttentionHighlight"
+                            Grid.ColumnSpan="4"
+                            Background="{ThemeResource DockingTabErrorAttentionBackgroundBrush}"
+                            BorderBrush="{ThemeResource DockingTabErrorAttentionBorderBrush}"
                             BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
                             CornerRadius="{ThemeResource DockingDocumentTabCornerRadius}"
                             IsHitTestVisible="False"
@@ -640,12 +671,39 @@
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
+                            <!--
+                                Only the title bar of a peeking frame goes to ErrorAttention, and that
+                                one is never Active, so the two groups do not set the title's color at
+                                once.
+                            -->
+                            <VisualStateGroup x:Name="AttentionStates">
+                                <VisualState x:Name="NoAttention" />
+                                <VisualState x:Name="ErrorAttention">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                        <Setter Target="PART_Title.Foreground" Value="{ThemeResource DockingTitleBarErrorAttentionForegroundBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <!--
+                            The negative horizontal margin extends the border across Root's horizontal
+                            padding. The outline shows in high contrast only.
+                        -->
+                        <Border
+                            x:Name="ErrorAttentionHighlight"
+                            Grid.ColumnSpan="3"
+                            Margin="-8,0,-4,0"
+                            Background="{ThemeResource DockingTitleBarErrorAttentionBackgroundBrush}"
+                            BorderBrush="{ThemeResource DockingTabErrorAttentionBorderBrush}"
+                            BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
                         <TextBlock
                             x:Name="PART_Title"
                             VerticalAlignment="Center"
@@ -759,12 +817,41 @@
                                         <Setter Target="AttentionHighlight.Visibility" Value="Visible" />
                                     </VisualState.Setters>
                                 </VisualState>
+                                <VisualState x:Name="ErrorAttentionPulsing">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                    <Storyboard AutoReverse="True" RepeatBehavior="Forever">
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="ErrorAttentionHighlight"
+                                            Storyboard.TargetProperty="Opacity"
+                                            From="0.15"
+                                            To="1"
+                                            Duration="0:0:0.9">
+                                            <DoubleAnimation.EasingFunction>
+                                                <SineEase EasingMode="EaseInOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="ErrorAttentionSteady">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="AttentionHighlight"
                             Background="{ThemeResource DockingTabAttentionBackgroundBrush}"
                             BorderBrush="{ThemeResource DockingTabAttentionBorderBrush}"
+                            BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                        <Border
+                            x:Name="ErrorAttentionHighlight"
+                            Background="{ThemeResource DockingTabErrorAttentionBackgroundBrush}"
+                            BorderBrush="{ThemeResource DockingTabErrorAttentionBorderBrush}"
                             BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
                             IsHitTestVisible="False"
                             Visibility="Collapsed" />
@@ -840,12 +927,42 @@
                                         <Setter Target="AttentionHighlight.Visibility" Value="Visible" />
                                     </VisualState.Setters>
                                 </VisualState>
+                                <VisualState x:Name="ErrorAttentionPulsing">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                    <Storyboard AutoReverse="True" RepeatBehavior="Forever">
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="ErrorAttentionHighlight"
+                                            Storyboard.TargetProperty="Opacity"
+                                            From="0.15"
+                                            To="1"
+                                            Duration="0:0:0.9">
+                                            <DoubleAnimation.EasingFunction>
+                                                <SineEase EasingMode="EaseInOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="ErrorAttentionSteady">
+                                    <VisualState.Setters>
+                                        <Setter Target="ErrorAttentionHighlight.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="AttentionHighlight"
                             Background="{ThemeResource DockingTabAttentionBackgroundBrush}"
                             BorderBrush="{ThemeResource DockingTabAttentionBorderBrush}"
+                            BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
+                            CornerRadius="3"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+                        <Border
+                            x:Name="ErrorAttentionHighlight"
+                            Background="{ThemeResource DockingTabErrorAttentionBackgroundBrush}"
+                            BorderBrush="{ThemeResource DockingTabErrorAttentionBorderBrush}"
                             BorderThickness="{ThemeResource DockingTabAttentionBorderThickness}"
                             CornerRadius="3"
                             IsHitTestVisible="False"

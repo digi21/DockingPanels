@@ -25,7 +25,8 @@ internal sealed class TabAttention
 
     private readonly Control tab;
     private DockingWindow? window;
-    private long token = -1;
+    private long requestToken = -1;
+    private long kindToken = -1;
     private string? state;
     private string? itemStatus;
     private DispatcherQueueTimer? settingsCheck;
@@ -38,12 +39,14 @@ internal sealed class TabAttention
     // Follows a new window, or none.
     internal void Observe(DockingWindow? next)
     {
-        window?.UnregisterPropertyChangedCallback(DockingWindow.IsAttentionRequestedProperty, token);
+        window?.UnregisterPropertyChangedCallback(DockingWindow.IsAttentionRequestedProperty, requestToken);
+        window?.UnregisterPropertyChangedCallback(DockingWindow.RequestedAttentionKindProperty, kindToken);
         window = next;
 
         if (window is not null)
         {
-            token = window.RegisterPropertyChangedCallback(DockingWindow.IsAttentionRequestedProperty, (_, _) => Apply());
+            requestToken = window.RegisterPropertyChangedCallback(DockingWindow.IsAttentionRequestedProperty, (_, _) => Apply());
+            kindToken = window.RegisterPropertyChangedCallback(DockingWindow.RequestedAttentionKindProperty, (_, _) => Apply());
         }
 
         Apply();
@@ -54,17 +57,33 @@ internal sealed class TabAttention
     internal void Apply()
     {
         var requested = window?.IsAttentionRequested == true;
+        var error = requested && window?.RequestedAttentionKind == AttentionKind.Error;
 
         state = requested ? RequestedState() : "NoAttention";
-        VisualStateManager.GoToState(tab, state, true);
-        SetItemStatus(requested ? DockingThemeResources.Value("DockingAttentionStatusText", "New content") : null);
+
+        // If the custom template lacks the requested error state, the tab uses AttentionPulsing or
+        // AttentionSteady instead.
+        if (!VisualStateManager.GoToState(tab, state, true) && error)
+        {
+            VisualStateManager.GoToState(tab, state.Substring("Error".Length), true);
+        }
+
+        SetItemStatus(!requested ? null
+            : error ? DockingThemeResources.Value("DockingErrorAttentionStatusText", "New error")
+            : DockingThemeResources.Value("DockingAttentionStatusText", "New content"));
         WatchSettings(requested);
     }
 
     // A pulse is motion, so it stops when Windows says animations are off. In high contrast the cue
     // is an outline in the system highlight color, which holds still as well.
-    private static string RequestedState() =>
-        ScreenInterop.SystemAnimationsEnabled && !Accessibility.HighContrast ? "AttentionPulsing" : "AttentionSteady";
+    private string RequestedState()
+    {
+        var pulses = ScreenInterop.SystemAnimationsEnabled && !Accessibility.HighContrast;
+
+        return window?.RequestedAttentionKind == AttentionKind.Error
+            ? pulses ? "ErrorAttentionPulsing" : "ErrorAttentionSteady"
+            : pulses ? "AttentionPulsing" : "AttentionSteady";
+    }
 
     private void WatchSettings(bool watch)
     {

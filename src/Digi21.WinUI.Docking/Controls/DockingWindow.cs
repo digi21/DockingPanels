@@ -1,4 +1,5 @@
 using System;
+using Digi21.WinUI.Docking.Interaction;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -98,14 +99,18 @@ public abstract partial class DockingWindow : ContentControl, IRelocatable
 
     /// <summary>Identifies the <see cref="IsAttentionRequested"/> dependency property.</summary>
     public static readonly DependencyProperty IsAttentionRequestedProperty = DependencyProperty.Register(
-        nameof(IsAttentionRequested), typeof(bool), typeof(DockingWindow), new PropertyMetadata(false));
+        nameof(IsAttentionRequested), typeof(bool), typeof(DockingWindow), new PropertyMetadata(false, OnIsAttentionRequestedChanged));
+
+    /// <summary>Identifies the <see cref="RequestedAttentionKind"/> dependency property.</summary>
+    public static readonly DependencyProperty RequestedAttentionKindProperty = DependencyProperty.Register(
+        nameof(RequestedAttentionKind), typeof(AttentionKind), typeof(DockingWindow), new PropertyMetadata(AttentionKind.Information));
 
     /// <summary>
     /// Gets a value indicating whether the window's tab is asking the user to look at it.
     /// </summary>
     /// <remarks>
-    /// Set by <see cref="RequestAttention"/>, and cleared by the library once the content has come
-    /// on screen, however that happens: the user selecting the tab, opening the window's auto-hide
+    /// Set by <see cref="RequestAttention(AttentionKind)"/>, and cleared by the library once the
+    /// content has come on screen, however that happens: the user selecting the tab, opening the window's auto-hide
     /// flyout, or the application activating the window. The library checks again before clearing
     /// it, so a window that only passes through a visible state while a docking operation moves it
     /// keeps its request, and an auto-hidden window's flyout has to stay out for half a second, so
@@ -118,7 +123,19 @@ public abstract partial class DockingWindow : ContentControl, IRelocatable
     }
 
     /// <summary>
+    /// Gets why the window is asking for attention. It is <see cref="AttentionKind.Information"/>
+    /// while <see cref="IsAttentionRequested"/> is <see langword="false"/>.
+    /// </summary>
+    public AttentionKind RequestedAttentionKind
+    {
+        get => (AttentionKind)GetValue(RequestedAttentionKindProperty);
+        private set => SetValue(RequestedAttentionKindProperty, value);
+    }
+
+    /// <summary>
     /// Marks the window's tab as having something new to show, without bringing the window forward.
+    /// Calls <see cref="RequestAttention(AttentionKind)"/> with
+    /// <see cref="AttentionKind.Information"/>.
     /// </summary>
     /// <returns>
     /// <see langword="true"/> if a tab now carries the cue; <see langword="false"/> if the content
@@ -148,24 +165,68 @@ public abstract partial class DockingWindow : ContentControl, IRelocatable
     /// from a background thread asks through the window's <c>DispatcherQueue</c>.
     /// </para>
     /// </remarks>
-    public bool RequestAttention()
+    public bool RequestAttention() => RequestAttention(AttentionKind.Information);
+
+    /// <summary>
+    /// Requests attention with the specified kind and highlights the window's tab without activating
+    /// the window.
+    /// </summary>
+    /// <param name="kind">Why the window asks for attention.</param>
+    /// <returns>
+    /// <see langword="true"/> if a tab now carries the cue; <see langword="false"/> if the content
+    /// is already on screen or the window is closed.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// With <see cref="AttentionKind.Error"/>, the tab and the attention peek frame's title bar use
+    /// the error attention colors, and the title bar displays the window title. An error stays pending
+    /// until the request ends: a later <see cref="AttentionKind.Information"/> request does not change
+    /// <see cref="RequestedAttentionKind"/> from Error to Information. An auto-hidden panel whose
+    /// pending request turns into an error peeks again without waiting for
+    /// <see cref="DockSite.AttentionPeekMinimumInterval"/>.
+    /// </para>
+    /// <para>
+    /// <see cref="RequestAttention()"/> documents the return value, the UI thread requirement, and the
+    /// conditions for clearing the attention request.
+    /// </para>
+    /// </remarks>
+    public bool RequestAttention(AttentionKind kind)
     {
         if (!IsOpen || IsContentVisible)
         {
             return false;
         }
 
-        var alreadyRequested = IsAttentionRequested;
+        AttentionKind? pending = IsAttentionRequested ? RequestedAttentionKind : null;
+
+        // Updates RequestedAttentionKind before setting IsAttentionRequested so property change
+        // callbacks can read the pending kind. Assigns RequestedAttentionKind only when its value
+        // changes to avoid duplicate callbacks.
+        var combined = AttentionKindPolicy.Combine(pending, kind);
+        if (combined != RequestedAttentionKind)
+        {
+            RequestedAttentionKind = combined;
+        }
+
         IsAttentionRequested = true;
 
         // An auto-hidden panel can also peek out of its edge. Whether it does is the dock site's to
         // decide, since it depends on what else is happening at that edge.
         if (this is ToolWindow { State: DockingWindowState.AutoHide } tool)
         {
-            DockSite?.PeekForAttention(tool, alreadyRequested);
+            DockSite?.PeekForAttention(tool, AttentionKindPolicy.ShouldBypassPeekMinimumInterval(pending, kind));
         }
 
         return true;
+    }
+
+    // Resets RequestedAttentionKind to Information when IsAttentionRequested becomes false.
+    private static void OnIsAttentionRequestedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false)
+        {
+            ((DockingWindow)d).RequestedAttentionKind = AttentionKind.Information;
+        }
     }
 
     // When this window last peeked out of its auto-hide edge for attention, as Environment.TickCount64,

@@ -408,6 +408,32 @@ theme key `DockingTabAttentionBackgroundBrush`. A screen reader learns about it 
 UI Automation item status, `DockingAttentionStatusText`, since the highlight alone says nothing
 to it.
 
+Call `RequestAttention(AttentionKind.Error)` to report an error in a window whose content is not
+visible:
+
+```csharp
+outputLog.Append(error);
+outputWindow.RequestAttention(AttentionKind.Error);
+```
+
+The tab is drawn in the error color (`DockingTabErrorAttentionBackgroundBrush`) and its item status
+is `DockingErrorAttentionStatusText`. While an auto-hidden panel has an error pending, the frame it
+peeks out with shows the window's title on a red title bar; the panel you open from the tab uses the
+normal title bar colors. The library clears the window's attention request after the auto-hide
+flyout remains visible for half a second. Where the title bar falls outside the part that peeks out,
+as at the top edge, only the tab turns red.
+
+`RequestedAttentionKind` returns the pending kind. An error stays until the request ends: a later
+`RequestAttention()` does not change the pending kind from Error to Information. An auto-hidden panel
+whose pending kind changes from Information to Error peeks again without waiting for
+`AttentionPeekMinimumInterval`. If the change arrives during a peek, the title bar displayed during
+the current peek turns red without restarting the peek. Further errors wait for the interval as any
+other request does. An error uses `AttentionPulsing` or `AttentionSteady` when the custom tab
+template lacks `ErrorAttentionPulsing` and `ErrorAttentionSteady`.
+
+In high contrast an error is the same outline as any other request: the item status is what tells
+the two apart there.
+
 #### Hosting a SwapChainPanel
 
 This one is worth spelling out, because the symptom is a frozen last frame that looks like a hang.

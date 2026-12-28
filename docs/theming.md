@@ -100,6 +100,10 @@ The *active* pair is what marks the pane holding the active window.
 | `DockingTabAttentionBackgroundBrush` | The accent color, at 35 % in dark and 25 % in light; transparent in high contrast | Any tab whose window asked for attention |
 | `DockingTabAttentionBorderBrush` | Transparent; `SystemColorHighlightColorBrush` in high contrast | The outline of that highlight |
 | `DockingTabAttentionBorderThickness` (`Thickness`) | `0`; `2` in high contrast | Its width |
+| `DockingTabErrorAttentionBackgroundBrush` | `#C42B1C` in dark; `SystemFillColorCritical` at 60 % in light; transparent in high contrast | Any tab whose window asked for attention with an error |
+| `DockingTabErrorAttentionBorderBrush` | Transparent; `SystemColorHighlightColorBrush` in high contrast | The outline of that highlight, and of the error title bar of a peek |
+| `DockingTitleBarErrorAttentionBackgroundBrush` | `#C42B1C` in dark; `SystemFillColorCriticalBrush` in light; transparent in high contrast | Title bar of a panel peeking out with an error pending |
+| `DockingTitleBarErrorAttentionForegroundBrush` | `TextFillColorPrimaryBrush` in dark and high contrast; `TextFillColorInverseBrush` in light | Its title |
 
 A tab whose window called `RequestAttention` pulses its highlight's opacity between 15 % and 100 %
 of `DockingTabAttentionBackgroundBrush`, so the brush's own opacity sets how strong the cue gets at
@@ -107,6 +111,12 @@ its peak. With animation effects off or a high contrast theme on, the tab holds 
 full strength instead. The title keeps its own color throughout, which is why high contrast draws
 an outline rather than a fill: a highlight fill under text in the window text color would not leave
 it readable.
+
+An `AttentionKind.Error` request uses `DockingTabErrorAttentionBackgroundBrush` for the fill and
+`DockingTabErrorAttentionBorderBrush` for the outline, with the same opacity animation and animation
+settings as an Information request. An application that redefines
+`DockingTabErrorAttentionBackgroundBrush` should keep the tab's title readable over it at 100 %
+highlight opacity.
 
 ### Splitters
 
@@ -263,6 +273,7 @@ along with the colors:
 | `DockingCloseAllButPinnedTabsName` | `x:String` | `Close all but pinned` |
 | `DockingCloseAllButThisTabName` | `x:String` | `Close all but this` |
 | `DockingAttentionStatusText` | `x:String` | `New content` |
+| `DockingErrorAttentionStatusText` | `x:String` | `New error` |
 
 A tool window's pin button takes whichever of `DockingAutoHideButtonName` and
 `DockingDockButtonName` matches what clicking it would do, the same way it picks its glyph. A
@@ -273,7 +284,8 @@ carry, so they need no key of their own.
 
 `DockingAttentionStatusText` is the item status a tab reports while its window is asking for
 attention, which is how a screen reader learns what the highlight shows; the tab announces the
-change as it happens.
+change as it happens. The tab reports `DockingErrorAttentionStatusText` instead of
+`DockingAttentionStatusText` while `AttentionKind.Error` is pending.
 
 ## Text
 
@@ -324,6 +336,11 @@ keyed `Default<ControlName>Style`: `DefaultDockSiteStyle`, `DefaultWorkspaceStyl
 
 A retemplated control must keep the `PART_` named parts of the original template: they are how the
 code finds the title, the close button, the tab strip and the layout host.
+
+The attention cue is drawn by visual states of the `AttentionStates` group. A tab template declares
+`NoAttention`, `AttentionPulsing`, `AttentionSteady`, `ErrorAttentionPulsing` and
+`ErrorAttentionSteady`; without the last two, an error uses `AttentionPulsing` or `AttentionSteady`.
+A tool window title bar template declares `NoAttention` and `ErrorAttention`.
 
 ## How it works
 

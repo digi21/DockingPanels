@@ -44,7 +44,11 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </StackPanel>
 
-        <!--  The attention peek: an auto-hidden panel that asks for attention comes a short way out of its edge.  -->
+        <!--
+            The attention peek: an auto-hidden panel that asks for attention comes a short way out of
+            its edge. "Request Attention As Error" makes these buttons and "Write To Output" request
+            attention with AttentionKind.Error.
+        -->
         <StackPanel
             Grid.Row="1"
             Padding="8,0,8,4"
@@ -62,6 +66,10 @@
                 AutomationProperties.AutomationId="SlowPeeks"
                 Click="OnToggleSlowPeeks"
                 Content="Slow Peeks" />
+            <ToggleButton
+                x:Name="RequestErrorAttentionToggle"
+                AutomationProperties.AutomationId="RequestErrorAttentionToggle"
+                Content="Request Attention As Error" />
             <TextBlock
                 x:Name="PeekCounters"
                 VerticalAlignment="Center"

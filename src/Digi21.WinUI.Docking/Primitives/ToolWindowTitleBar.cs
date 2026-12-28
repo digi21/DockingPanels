@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 
@@ -25,6 +26,10 @@ public partial class ToolWindowTitleBar : Control
     private long canCloseToken = -1;
     private long canAutoHideToken = -1;
     private long stateToken = -1;
+    private DockingWindow? peekingWindow;
+    private long peekingTitleToken = -1;
+    private long peekingRequestToken = -1;
+    private long peekingKindToken = -1;
     private TextBlock? titleText;
     private Button? closeButton;
     private Button? pinButton;
@@ -41,6 +46,37 @@ public partial class ToolWindowTitleBar : Control
     {
         get => (DockingWindow?)GetValue(WindowProperty);
         set => SetValue(WindowProperty, value);
+    }
+
+    // The panel a peek is for, set on the title bar of the peeking frame, which has no Window. While
+    // that panel has an error pending, the title bar shows its title in the error colors.
+    internal DockingWindow? PeekingWindow
+    {
+        set
+        {
+            if (ReferenceEquals(peekingWindow, value))
+            {
+                return;
+            }
+
+            if (peekingWindow is not null)
+            {
+                peekingWindow.UnregisterPropertyChangedCallback(DockingWindow.TitleProperty, peekingTitleToken);
+                peekingWindow.UnregisterPropertyChangedCallback(DockingWindow.IsAttentionRequestedProperty, peekingRequestToken);
+                peekingWindow.UnregisterPropertyChangedCallback(DockingWindow.RequestedAttentionKindProperty, peekingKindToken);
+            }
+
+            peekingWindow = value;
+
+            if (peekingWindow is not null)
+            {
+                peekingTitleToken = peekingWindow.RegisterPropertyChangedCallback(DockingWindow.TitleProperty, (_, _) => Update());
+                peekingRequestToken = peekingWindow.RegisterPropertyChangedCallback(DockingWindow.IsAttentionRequestedProperty, (_, _) => Update());
+                peekingKindToken = peekingWindow.RegisterPropertyChangedCallback(DockingWindow.RequestedAttentionKindProperty, (_, _) => Update());
+            }
+
+            Update();
+        }
     }
 
     /// <inheritdoc />
@@ -151,9 +187,19 @@ public partial class ToolWindowTitleBar : Control
 
     private void Update()
     {
+        var peekingWindowWithPendingError = peekingWindow is { IsAttentionRequested: true, RequestedAttentionKind: AttentionKind.Error }
+            ? peekingWindow
+            : null;
+
         if (titleText is not null)
         {
-            titleText.Text = observed?.Title ?? string.Empty;
+            titleText.Text = (peekingWindowWithPendingError ?? observed)?.Title ?? string.Empty;
+
+            // A peek stays out of the automation tree, its title included.
+            if (peekingWindow is not null)
+            {
+                AutomationProperties.SetAccessibilityView(titleText, AccessibilityView.Raw);
+            }
         }
 
         if (closeButton is not null)
@@ -192,6 +238,7 @@ public partial class ToolWindowTitleBar : Control
         }
 
         VisualStateManager.GoToState(this, observed?.IsActive == true ? "Active" : "Inactive", true);
+        VisualStateManager.GoToState(this, peekingWindowWithPendingError is null ? "NoAttention" : "ErrorAttention", false);
     }
 
     private void OnContainerItemsChanged(object? sender, EventArgs e)

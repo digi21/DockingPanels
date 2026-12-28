@@ -81,7 +81,7 @@ public sealed partial class MainWindow : Window
         AfterSettling(() =>
         {
             ResetPeekCounters();
-            var asked = peekPanels.Values.Count(panel => panel.RequestAttention());
+            var asked = peekPanels.Values.Count(panel => panel.RequestAttention(SelectedAttentionKind));
             EventLog.Text = $"{asked} of {peekPanels.Count} edge panels asked for attention";
         });
     }
@@ -113,7 +113,7 @@ public sealed partial class MainWindow : Window
             timer.Tick += (_, _) =>
             {
                 OutputText.Text += $"\nLine {++calls} at {DateTime.Now:HH:mm:ss.fff}";
-                if (Output.RequestAttention())
+                if (Output.RequestAttention(SelectedAttentionKind))
                 {
                     accepted++;
                 }
@@ -137,6 +137,9 @@ public sealed partial class MainWindow : Window
 
         EventLog.Text = $"One peek takes {DockSite.AttentionPeekDuration.TotalMilliseconds} ms";
     }
+
+    private AttentionKind SelectedAttentionKind =>
+        RequestErrorAttentionToggle.IsChecked == true ? AttentionKind.Error : AttentionKind.Information;
 
     private void EnsurePeekPanel(DockSide side)
     {
@@ -393,8 +396,8 @@ public sealed partial class MainWindow : Window
     {
         OutputText.Text += $"\nWritten at {DateTime.Now:HH:mm:ss}";
 
-        EventLog.Text = Output.RequestAttention()
-            ? "Output is asking for attention"
+        EventLog.Text = Output.RequestAttention(SelectedAttentionKind)
+            ? $"Output is asking for attention ({Output.RequestedAttentionKind})"
             : $"Output did not ask for attention (open: {Output.IsOpen}, on screen: {Output.IsContentVisible})";
     }
 

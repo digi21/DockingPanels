@@ -143,6 +143,15 @@ public partial class AutoHideFlyout : Control
         Site?.NotifyAutoHideResizeCompleted();
     }
 
+    // Tells a peek flyout, which hosts no window, which panel it is peeking for.
+    internal void SetPeekingWindow(DockingWindow? peekingWindow)
+    {
+        if (titleBar is not null)
+        {
+            titleBar.PeekingWindow = peekingWindow;
+        }
+    }
+
     // Shows the given auto-hidden window. The dock site sizes and places the flyout, and does it
     // again whenever the area it slides over changes size.
     internal void Show(ToolWindow newWindow)

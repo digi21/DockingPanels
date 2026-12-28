@@ -324,8 +324,8 @@ public partial class DockSite : Control, IDockSurface
 
     /// <summary>
     /// Gets or sets how many times an auto-hidden panel peeks out of its edge and back when
-    /// <see cref="DockingWindow.RequestAttention"/> is called on it. Defaults to 2; zero turns the
-    /// peek off and leaves the tab's cue alone.
+    /// <see cref="DockingWindow.RequestAttention(AttentionKind)"/> is called on it. Defaults to 2;
+    /// zero disables the peek without changing the tab's attention highlight.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -338,9 +338,11 @@ public partial class DockSite : Control, IDockSurface
     /// panel opens the way it always does.
     /// </para>
     /// <para>
-    /// A panel peeks for a request that finds its tab unlit. While the tab is still lit, further
-    /// requests only make it peek again once <see cref="AttentionPeekMinimumInterval"/> has passed
-    /// since its last peek, so content that asks on every write does not keep it moving.
+    /// A request can start a peek without waiting for <see cref="AttentionPeekMinimumInterval"/> when
+    /// no attention request is pending or when the pending kind changes from
+    /// <see cref="AttentionKind.Information"/> to <see cref="AttentionKind.Error"/>. Any other request
+    /// only starts one once <see cref="AttentionPeekMinimumInterval"/> has passed since the panel's
+    /// last peek, so content that asks on every write does not keep it moving.
     /// </para>
     /// <para>
     /// The tab's cue is all there is, with no peek, when Windows has animation effects turned off,
@@ -381,12 +383,14 @@ public partial class DockSite : Control, IDockSurface
 
     /// <summary>
     /// Gets or sets how long a panel whose tab is still lit waits after peeking before another
-    /// <see cref="DockingWindow.RequestAttention"/> makes it peek again. Defaults to 10 seconds.
+    /// <see cref="DockingWindow.RequestAttention(AttentionKind)"/> makes it peek again. Defaults to
+    /// 10 seconds.
     /// </summary>
     /// <remarks>
     /// A request that finds the tab unlit, because the user has seen the content since the last
-    /// one, peeks without waiting. <see cref="TimeSpan.Zero"/> makes every request peek, except
-    /// those that arrive while the panel is still peeking, which are never more than the tab's cue.
+    /// one, peeks without waiting, and so does one that turns a pending request into an error.
+    /// <see cref="TimeSpan.Zero"/> makes every request peek, except those that arrive while the
+    /// panel is still peeking, which start no new peek.
     /// </remarks>
     public TimeSpan AttentionPeekMinimumInterval
     {
@@ -1265,7 +1269,7 @@ public partial class DockSite : Control, IDockSurface
 
     // Called by RequestAttention on an auto-hidden window, after it has lit the tab. Makes the panel
     // peek out of its edge if nothing says it should not; otherwise the lit tab is the whole cue.
-    internal void PeekForAttention(ToolWindow window, bool alreadyRequested)
+    internal void PeekForAttention(ToolWindow window, bool shouldBypassMinimumInterval)
     {
         if (!AttentionPeekPolicy.IsEnabled(AttentionPeekCount, AttentionPeekDistance, AttentionPeekDuration)
             || !ScreenInterop.SystemAnimationsEnabled
@@ -1292,13 +1296,14 @@ public partial class DockSite : Control, IDockSurface
 
         var now = Environment.TickCount64;
         TimeSpan? sinceLastPeek = window.LastAttentionPeek is { } last ? TimeSpan.FromMilliseconds(now - last) : null;
-        if (!AttentionPeekPolicy.IsDue(alreadyRequested, sinceLastPeek, AttentionPeekMinimumInterval))
+        if (!AttentionPeekPolicy.IsDue(shouldBypassMinimumInterval, sinceLastPeek, AttentionPeekMinimumInterval))
         {
             return;
         }
 
         var peek = AttentionPeekFor(edge);
         PlaceFlyout(peek, group);
+        peek.SetPeekingWindow(window);
         peek.Visibility = Visibility.Visible;
 
         // Laid out now, so the template root the peek moves exists and has its size before it starts.
@@ -1306,6 +1311,7 @@ public partial class DockSite : Control, IDockSurface
 
         if (!peek.Peek(edge, AttentionPeekDistance, AttentionPeekDuration, AttentionPeekCount, () => EndAttentionPeek(edge)))
         {
+            peek.SetPeekingWindow(null);
             peek.Visibility = Visibility.Collapsed;
             return;
         }
@@ -1348,6 +1354,7 @@ public partial class DockSite : Control, IDockSurface
         if (attentionPeeks.TryGetValue(edge, out var peek))
         {
             peek.CancelSlide();
+            peek.SetPeekingWindow(null);
             peek.Visibility = Visibility.Collapsed;
         }
     }
