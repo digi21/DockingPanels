@@ -36,6 +36,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   executes pending timer tick handlers in the dispatcher queue after XAML has shut down, and the
   library's timer tick handlers read dependency properties. The timers now stop when the dispatcher
   queue starts to shut down.
+- An auto-hidden panel that requested attention while a layout change was pending, for example while the
+  window was being resized at startup, peeked at the edge of the previous layout, away from its tab. The
+  dock site now applies the pending layout before placing the frame that peeks.
 
 ## [1.7.1] - 2026-12-17
 

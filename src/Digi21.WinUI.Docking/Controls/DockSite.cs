@@ -1317,6 +1317,10 @@ public partial class DockSite : Control, IDockSurface
             return;
         }
 
+        // Apply any pending layout before PlaceFlyout reads layoutRootPresenter's size to position the
+        // peeking frame: OnLayoutRootSizeChanged does not cancel a peek that is not yet in peekingWindows.
+        layoutRootPresenter.UpdateLayout();
+
         var peek = AttentionPeekFor(edge);
         PlaceFlyout(peek, group);
         peek.SetPeekingWindow(window);
