@@ -289,15 +289,8 @@ public abstract partial class DockingWindow : ContentControl, IRelocatable
 
         if (State == DockingWindowState.AutoHide)
         {
-            if (attentionTimer is null)
-            {
-                attentionTimer = queue.CreateTimer();
-                attentionTimer.IsRepeating = false;
-                attentionTimer.Tick += (_, _) => ClearAttentionIfStillVisible();
-            }
-
-            attentionTimer.Interval = AutoHideAttentionDwell;
-            attentionTimer.Start();
+            attentionTimer ??= new TimerThatStopsOnQueueShutdown(queue, isRepeating: false, ClearAttentionIfStillVisible);
+            attentionTimer.Start(AutoHideAttentionDwell);
             return;
         }
 
@@ -318,7 +311,7 @@ public abstract partial class DockingWindow : ContentControl, IRelocatable
     // How long an auto-hidden window's flyout has to stay out before its request counts as answered.
     private static readonly TimeSpan AutoHideAttentionDwell = TimeSpan.FromMilliseconds(500);
 
-    private DispatcherQueueTimer? attentionTimer;
+    private TimerThatStopsOnQueueShutdown? attentionTimer;
 
     private void RefreshContentVisibility()
     {

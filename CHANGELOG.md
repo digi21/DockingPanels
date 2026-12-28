@@ -29,6 +29,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `ErrorAttentionSteady`.
 - The gallery can make its attention requests as errors.
 
+### Fixed
+
+- An application could end with exception 0xC000027B when it was closed while a tab displayed an
+  attention indicator, or while the library was waiting to open or collapse an auto-hidden panel. WinUI
+  executes pending timer tick handlers in the dispatcher queue after XAML has shut down, and the
+  library's timer tick handlers read dependency properties. The timers now stop when the dispatcher
+  queue starts to shut down.
+
 ## [1.7.1] - 2026-12-17
 
 ### Fixed

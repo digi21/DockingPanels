@@ -1,5 +1,4 @@
 using Digi21.WinUI.Docking.Interaction;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -29,7 +28,7 @@ internal sealed class TabAttention
     private long kindToken = -1;
     private string? state;
     private string? itemStatus;
-    private DispatcherQueueTimer? settingsCheck;
+    private TimerThatStopsOnQueueShutdown? settingsCheck;
 
     internal TabAttention(Control tab)
     {
@@ -100,20 +99,18 @@ internal sealed class TabAttention
                 return;
             }
 
-            settingsCheck = queue.CreateTimer();
-            settingsCheck.Interval = SettingsCheckInterval;
-            settingsCheck.Tick += (_, _) =>
+            settingsCheck = new TimerThatStopsOnQueueShutdown(queue, isRepeating: true, () =>
             {
                 if (state != RequestedState())
                 {
                     Apply();
                 }
-            };
+            });
         }
 
         if (!settingsCheck.IsRunning)
         {
-            settingsCheck.Start();
+            settingsCheck.Start(SettingsCheckInterval);
         }
     }
 

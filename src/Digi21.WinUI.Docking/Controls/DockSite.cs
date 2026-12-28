@@ -144,8 +144,8 @@ public partial class DockSite : Control, IDockSurface
     private bool relocationFlushScheduled;
     private AutoHideOpenReason autoHideOpenReason;
     private bool autoHideCollapsing;
-    private DispatcherQueueTimer? autoHideCollapseTimer;
-    private DispatcherQueueTimer? autoHideOpenTimer;
+    private TimerThatStopsOnQueueShutdown? autoHideCollapseTimer;
+    private TimerThatStopsOnQueueShutdown? autoHideOpenTimer;
     private ToolWindow? autoHidePendingWindow;
     private AutoHideFlyout? autoHideFlyout;
     private Canvas? overlayCanvas;
@@ -1055,8 +1055,7 @@ public partial class DockSite : Control, IDockSurface
 
         autoHidePendingWindow = window;
         autoHideOpenTimer ??= CreateAutoHideOpenTimer();
-        autoHideOpenTimer.Interval = delay;
-        autoHideOpenTimer.Start();
+        autoHideOpenTimer.Start(delay);
     }
 
     // The pointer left the tab, or pressed it, before its preview came out.
@@ -1066,11 +1065,9 @@ public partial class DockSite : Control, IDockSurface
         autoHidePendingWindow = null;
     }
 
-    private DispatcherQueueTimer CreateAutoHideOpenTimer()
+    private TimerThatStopsOnQueueShutdown CreateAutoHideOpenTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
-        timer.IsRepeating = false;
-        timer.Tick += (_, _) =>
+        return new TimerThatStopsOnQueueShutdown(DispatcherQueue, isRepeating: false, () =>
         {
             // A window taken out of auto-hide in the meantime has no group, and ShowAutoHideFlyout
             // ignores it.
@@ -1079,8 +1076,7 @@ public partial class DockSite : Control, IDockSurface
                 autoHidePendingWindow = null;
                 ShowAutoHideFlyout(window, AutoHideOpenReason.Hover);
             }
-        };
-        return timer;
+        });
     }
 
     // Called by the flyout and the auto-hide tabs when the pointer arrives. Anything the pointer
@@ -1117,16 +1113,13 @@ public partial class DockSite : Control, IDockSurface
         }
 
         autoHideCollapseTimer ??= CreateAutoHideCollapseTimer();
-        autoHideCollapseTimer.Interval = delay;
-        autoHideCollapseTimer.Start();
+        autoHideCollapseTimer.Start(delay);
     }
 
-    private DispatcherQueueTimer CreateAutoHideCollapseTimer()
+    private TimerThatStopsOnQueueShutdown CreateAutoHideCollapseTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
-        timer.IsRepeating = false;
-        timer.Tick += (_, _) => TryCollapseAutoHideFlyout(AutoHideDismissTrigger.PointerLeft);
-        return timer;
+        return new TimerThatStopsOnQueueShutdown(
+            DispatcherQueue, isRepeating: false, () => TryCollapseAutoHideFlyout(AutoHideDismissTrigger.PointerLeft));
     }
 
     private void CancelAutoHideCollapse()

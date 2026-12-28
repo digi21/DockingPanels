@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
+using Digi21.WinUI.Docking.Interaction;
 using Digi21.WinUI.Docking.Primitives;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
@@ -42,7 +42,7 @@ internal sealed partial class DragDockController
 
     private FloatingWindowHost? draggedHost;
     private bool movesHost;
-    private DispatcherQueueTimer? externalTimer;
+    private TimerThatStopsOnQueueShutdown? externalTimer;
     private PointInt32 startCursor;
     private PointInt32 startHostPosition;
     private PointInt32 lastCursor;
@@ -419,14 +419,11 @@ internal sealed partial class DragDockController
     // Starts following the cursor in screen coordinates until the button comes up.
     private void StartPolling()
     {
-        externalTimer = site.DispatcherQueue.CreateTimer();
-        externalTimer.Interval = TimeSpan.FromMilliseconds(ExternalPollMilliseconds);
-        externalTimer.IsRepeating = true;
-        externalTimer.Tick += OnExternalTick;
-        externalTimer.Start();
+        externalTimer = new TimerThatStopsOnQueueShutdown(site.DispatcherQueue, isRepeating: true, OnExternalTick);
+        externalTimer.Start(TimeSpan.FromMilliseconds(ExternalPollMilliseconds));
     }
 
-    private void OnExternalTick(DispatcherQueueTimer sender, object args)
+    private void OnExternalTick()
     {
         if (draggedHost is null)
         {
@@ -489,7 +486,6 @@ internal sealed partial class DragDockController
         if (externalTimer is not null)
         {
             externalTimer.Stop();
-            externalTimer.Tick -= OnExternalTick;
             externalTimer = null;
         }
 
